@@ -5,41 +5,18 @@ from enum import Enum
 
 class Node:
     def __init__(self, in_dim: Tuple[int, ...], out_dim: Tuple[int, ...]):
+        """
+        Initialize a Node with input and output dimensions.
+
+        Parameters:
+        - in_dim (Tuple[int, ...]): Input dimensions
+        - out_dim (Tuple[int, ...]): Output dimensions
+        """
         self.in_dim = in_dim
         self.out_dim = out_dim
         self.name = f"Node_{id(self)}"
         self.input_node: 'Node' = None
         self.output_node: 'Node' = None
-
-    def connect_to(self, other: 'Node') -> None:
-        """Connect this node to another node as its output."""
-        if self.out_dim != other.in_dim:
-            raise ValueError(
-                f"Dimension mismatch: {self.name} output dim ({self.out_dim}) "
-                f"!= {other.name} input dim ({other.in_dim})"
-            )
-        if self.output_node is not None:
-            raise ValueError(f"{self.name} already has an output node")
-        if other.input_node is not None:
-            raise ValueError(f"{other.name} already has an input node")
-        
-        self.output_node = other
-        other.input_node = self
-
-    def connect_from(self, other: 'Node') -> None:
-        """Connect this node to another node as its input."""
-        if other.out_dim != self.in_dim:
-            raise ValueError(
-                f"Dimension mismatch: {other.name} output dim ({other.out_dim}) "
-                f"!= {self.name} input dim ({self.in_dim})"
-            )
-        if self.input_node is not None:
-            raise ValueError(f"{self.name} already has an input node")
-        if other.output_node is not None:
-            raise ValueError(f"{other.name} already has an output node")
-        
-        self.input_node = other
-        other.output_node = self
 
     def forward(self, x):
         raise NotImplementedError("Must be implemented by subclass.")
@@ -50,107 +27,84 @@ class Node:
 
 class Seq:
     def __init__(self, in_node: Node, out_node: Node):
-        self.nodes: List[Node] = []
-        self.in_node: Node = in_node 
-        self.out_node: Node = out_node 
-        self.completed: bool = False 
-        self.add_node(in_node) 
-        self.add_node(out_node)
+        """
+        Initialize a sequence with input and output nodes.
 
-    def add_node(self, node: Node, existing_node: Node = None, to_the_front: bool = False) -> None:
-        if existing_node and existing_node not in self.nodes:
-            raise ValueError("The specified existing node is not part of the sequence")
-        if node not in self.nodes:
-            self.nodes.append(node)
-            if existing_node:
-                if node.in_dim == existing_node.out_dim or node.out_dim == existing_node.in_dim:
-                    if to_the_front:
-                        self.connect_nodes(node, existing_node)
-                    else:
-                        self.connect_nodes(existing_node, node)
-                else:
-                    raise ValueError("Node dimensions do not match with the existing node for connection")
+        Parameters:
+        - in_node (Node): The first node in the sequence
+        - out_node (Node): The last node in the sequence
+        """
+        self.nodes: List[Node] = [in_node, out_node]
+        self.in_node: Node = in_node
+        self.out_node: Node = out_node
+        self.completed: bool = False
 
-    def connect_nodes(self, from_node: Node, to_node: Node) -> None:
-        try:
-            from_node.connect_to(to_node)
-        except ValueError as e:
-            raise e
+    def connect_to(self, node: Node, to_seq: 'Seq') -> None:
+        """
+        Connect this sequence to another sequence through a new node.
+        The node will be connected after this sequence's out_node.
+
+        Parameters:
+        - node (Node): Node to connect with
+        - to_seq (Seq): Target sequence to connect to
+        """
+        if node.in_dim != self.out_node.out_dim:
+            raise ValueError(
+                f"Dimension mismatch: {self.out_node.name} output dim ({self.out_node.out_dim}) "
+                f"!= {node.name} input dim ({node.in_dim})"
+            )
+        
+        if self.out_node.output_node is not None:
+            raise ValueError(f"{self.out_node.name} already has an output node")
+        if node.input_node is not None:
+            raise ValueError(f"{node.name} already has an input node")
+
+        # Connect the nodes
+        self.out_node.output_node = node
+        node.input_node = self.out_node
+
+        # Update the sequences
+        self.nodes.insert(-1, node)
+        to_seq.nodes.insert(1, node)
+
+    def connect_from(self, node: Node, from_seq: 'Seq') -> None:
+        """
+        Connect this sequence from another sequence through a new node.
+        The node will be connected before this sequence's in_node.
+
+        Parameters:
+        - node (Node): Node to connect with
+        - from_seq (Seq): Source sequence to connect from
+        """
+        if node.out_dim != self.in_node.in_dim:
+            raise ValueError(
+                f"Dimension mismatch: {node.name} output dim ({node.out_dim}) "
+                f"!= {self.in_node.name} input dim ({self.in_node.in_dim})"
+            )
+        
+        if node.output_node is not None:
+            raise ValueError(f"{node.name} already has an output node")
+        if self.in_node.input_node is not None:
+            raise ValueError(f"{self.in_node.name} already has an input node")
+
+        # Connect the nodes
+        node.output_node = self.in_node
+        self.in_node.input_node = node
+
+        # Update the sequences
+        self.nodes.insert(0, node)
+        from_seq.nodes.insert(-1, node)
 
     def to_pytorch_code(self) -> str:
-        code_lines = []
-        for node in self.nodes:
-            code_lines.append(node.to_pytorch_code())
-            # sequential = nn.Sequential(*modules)
+        """
+        Generate PyTorch code for the sequence.
+
+        Returns:
+        - str: PyTorch code representing the sequence
+        """
+        code_lines = [node.to_pytorch_code() for node in self.nodes]
         return "\n".join(code_lines)
 
-
-class MergeNode(Node):
-    def __init__(self, in_dims: List[Tuple[int, ...]], out_dim: Tuple[int, ...]):
-        """
-        Initializes a MergeNode that merges multiple input nodes into a single output node.
-
-        Parameters:
-        - in_dims (List[Tuple[int, ...]]): Dimensions of the input nodes.
-        - out_dim (Tuple[int, ...]): Dimension of the output node.
-        """
-        self.in_dims = in_dims 
-        self.out_dim = out_dim
-        self.input_nodes: List[Node] = []  # Multiple input nodes
-        self.output_node: Node = None
-
-    def connect_inputs(self, input_nodes: List[Node]) -> None:
-        """Connect multiple input nodes to this merge node."""
-        if len(input_nodes) != len(self.in_dims):
-            raise ValueError("Number of input nodes must match the number of input dimensions specified.")
-        
-        for node, in_dim in zip(input_nodes, self.in_dims):
-            if node.out_dim != in_dim:     #############TODO! THIS NEEDS TO IMPLEMENTED ACCORDING TO THE ACTUAL CASE. DIFFERENET MERGE OPERATIONS HAVE DIFFERENT DIMENSION REQUIREMENTS 
-                raise ValueError(f"Dimension mismatch: {node.name} output dim ({node.out_dim}) != expected input dim ({in_dim})")
-            self.input_nodes.append(node)
-
-    def connect_to(self, other: 'Node') -> None:
-        """Connect this merge node to another node."""
-        if self.out_dim != other.in_dim:
-            raise ValueError(
-                f"Dimension mismatch: {self.name} output dim ({self.out_dim}) "
-                f"!= {other.name} input dim ({other.in_dim})"
-            )
-        if self.output_node is None:
-            self.output_node = other
-        if other.input_node is None:
-            other.input_node = self
-
-
-class BranchNode(Node):
-    def __init__(self, in_dim: Tuple[int, ...], out_dims: List[Tuple[int, ...]]):
-        """
-        Initializes a BranchNode that branches a single input node into multiple output nodes.
-
-        Parameters:
-        - in_dim (Tuple[int, ...]): Dimension of the input node.
-        - out_dims (List[Tuple[int, ...]]): Dimensions of the output nodes.
-        """
-        self.in_dim = in_dim
-        self.out_dims = out_dims
-        self.input_node: Node = None
-        self.output_nodes: List[Node] = []  # Multiple output nodes
-
-    def connect_outputs(self, output_nodes: List[Node]) -> None:
-        """Connect this branch node to multiple output nodes."""
-        if len(output_nodes) != len(self.out_dims): #############TODO! THIS NEEDS TO IMPLEMENTED ACCORDING TO THE ACTUAL CASE. DIFFERENET BRANCH OPERATIONS HAVE DIFFERENT DIMENSION REQUIREMENTS 
-            raise ValueError("Number of output nodes must match the number of output dimensions specified.")
-        
-        for node, out_dim in zip(output_nodes, self.out_dims):
-            if node.in_dim != out_dim:
-                raise ValueError(f"Dimension mismatch: {node.name} input dim ({node.in_dim}) != expected output dim ({out_dim})")
-            self.output_nodes.append(node)
-
-    def forward(self, x):
-        pass
-
-    def to_pytorch_code(self) -> str:
-        raise NotImplementedError("Must be implemented by subclass.")
 
 
 class LinearNode(Node):
@@ -791,4 +745,5 @@ graph.add_node(dropout_node, existing_node=max_pool_node)
 
 # Serialize to PyTorch code
 pytorch_code = graph.to_pytorch_code()
-print(pytorch_code) 
+print(pytorch_code)
+
