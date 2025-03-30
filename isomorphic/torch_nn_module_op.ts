@@ -444,10 +444,13 @@ export const nn_module_metadata: Record<string, ModuleMetadata> = {
     // Normalization layers
     "BatchNorm1D": {
         required_params: ["num_features"],
-        optional_params: ["eps", "momentum", "affine", "track_running_stats"],
-        code_generator: (params) => `nn.BatchNorm1d(num_features=${params['num_features']}, ` +
+        optional_params: ["eps", "momentum", "affine", "track_running_stats", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.BatchNorm1d(num_features=${params['num_features']}, ` +
             `eps=${params['eps'] ?? 1e-5}, momentum=${params['momentum'] ?? 0.1}, ` +
-            `affine=${params['affine'] ?? true}, track_running_stats=${params['track_running_stats'] ?? true})`,
+            `affine=${params['affine'] ?? true}, track_running_stats=${params['track_running_stats'] ?? true}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => {
             // [N, C, L] => same shape
             return inShape;
@@ -456,10 +459,13 @@ export const nn_module_metadata: Record<string, ModuleMetadata> = {
 
     "BatchNorm2D": {
         required_params: ["num_features"],
-        optional_params: ["eps", "momentum", "affine", "track_running_stats"],
-        code_generator: (params) => `nn.BatchNorm2d(num_features=${params['num_features']}, ` +
+        optional_params: ["eps", "momentum", "affine", "track_running_stats", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.BatchNorm2d(num_features=${params['num_features']}, ` +
             `eps=${params['eps'] ?? 1e-5}, momentum=${params['momentum'] ?? 0.1}, ` +
-            `affine=${params['affine'] ?? true}, track_running_stats=${params['track_running_stats'] ?? true})`,
+            `affine=${params['affine'] ?? true}, track_running_stats=${params['track_running_stats'] ?? true}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => {
             // [N, C, H, W] => same shape
             return inShape;
@@ -468,10 +474,13 @@ export const nn_module_metadata: Record<string, ModuleMetadata> = {
 
     "BatchNorm3D": {
         required_params: ["num_features"],
-        optional_params: ["eps", "momentum", "affine", "track_running_stats"],
-        code_generator: (params) => `nn.BatchNorm3d(num_features=${params['num_features']}, ` +
+        optional_params: ["eps", "momentum", "affine", "track_running_stats", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.BatchNorm3d(num_features=${params['num_features']}, ` +
             `eps=${params['eps'] ?? 1e-5}, momentum=${params['momentum'] ?? 0.1}, ` +
-            `affine=${params['affine'] ?? true}, track_running_stats=${params['track_running_stats'] ?? true})`,
+            `affine=${params['affine'] ?? true}, track_running_stats=${params['track_running_stats'] ?? true}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => {
             // [N, C, D, H, W] => same shape
             return inShape;
@@ -480,9 +489,12 @@ export const nn_module_metadata: Record<string, ModuleMetadata> = {
 
     "LayerNorm": {
         required_params: ["normalized_shape"],
-        optional_params: ["eps", "elementwise_affine"],
-        code_generator: (params) => `nn.LayerNorm(normalized_shape=${params['normalized_shape']}, ` +
-            `eps=${params['eps'] ?? 1e-5}, elementwise_affine=${params['elementwise_affine'] ?? true})`,
+        optional_params: ["eps", "elementwise_affine", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.LayerNorm(normalized_shape=${params['normalized_shape']}, ` +
+            `eps=${params['eps'] ?? 1e-5}, elementwise_affine=${params['elementwise_affine'] ?? true}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => {
             // shape unchanged
             return inShape;
@@ -491,65 +503,106 @@ export const nn_module_metadata: Record<string, ModuleMetadata> = {
 
     "GroupNorm": {
         required_params: ["num_groups", "num_channels"],
-        optional_params: ["eps", "affine"],
-        code_generator: (params) => `nn.GroupNorm(num_groups=${params['num_groups']}, num_channels=${params['num_channels']}, ` +
-            `eps=${params['eps'] ?? 1e-5}, affine=${params['affine'] ?? true})`,
+        optional_params: ["eps", "affine", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.GroupNorm(num_groups=${params['num_groups']}, num_channels=${params['num_channels']}, ` +
+            `eps=${params['eps'] ?? 1e-5}, affine=${params['affine'] ?? true}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
     "InstanceNorm1D": {
         required_params: ["num_features"],
-        optional_params: ["eps", "momentum", "affine", "track_running_stats"],
-        code_generator: (params) => `nn.InstanceNorm1d(num_features=${params['num_features']}, ` +
+        optional_params: ["eps", "momentum", "affine", "track_running_stats", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.InstanceNorm1d(num_features=${params['num_features']}, ` +
             `eps=${params['eps'] ?? 1e-5}, momentum=${params['momentum'] ?? 0.1}, ` +
-            `affine=${params['affine'] ?? false}, track_running_stats=${params['track_running_stats'] ?? false})`,
+            `affine=${params['affine'] ?? false}, track_running_stats=${params['track_running_stats'] ?? false}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
     "InstanceNorm2D": {
         required_params: ["num_features"],
-        optional_params: ["eps", "momentum", "affine", "track_running_stats"],
-        code_generator: (params) => `nn.InstanceNorm2d(num_features=${params['num_features']}, ` +
+        optional_params: ["eps", "momentum", "affine", "track_running_stats", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.InstanceNorm2d(num_features=${params['num_features']}, ` +
             `eps=${params['eps'] ?? 1e-5}, momentum=${params['momentum'] ?? 0.1}, ` +
-            `affine=${params['affine'] ?? false}, track_running_stats=${params['track_running_stats'] ?? false})`,
+            `affine=${params['affine'] ?? false}, track_running_stats=${params['track_running_stats'] ?? false}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
     "InstanceNorm3D": {
         required_params: ["num_features"],
-        optional_params: ["eps", "momentum", "affine", "track_running_stats"],
-        code_generator: (params) => `nn.InstanceNorm3d(num_features=${params['num_features']}, ` +
+        optional_params: ["eps", "momentum", "affine", "track_running_stats", "dim"],
+        code_generator: (params) => {
+            const dimParam = params['dim'] !== undefined ? `, dim=${params['dim']}` : '';
+            return `nn.InstanceNorm3d(num_features=${params['num_features']}, ` +
             `eps=${params['eps'] ?? 1e-5}, momentum=${params['momentum'] ?? 0.1}, ` +
-            `affine=${params['affine'] ?? false}, track_running_stats=${params['track_running_stats'] ?? false})`,
+            `affine=${params['affine'] ?? false}, track_running_stats=${params['track_running_stats'] ?? false}${dimParam})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
     // Dropout layers
     "Dropout": {
         required_params: [],
-        optional_params: ["p", "inplace"],
-        code_generator: (params) => `nn.Dropout(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`,
+        optional_params: ["p", "inplace", "dim"],
+        code_generator: (params) => {
+            // Standard Dropout applies to all dimensions randomly
+            // If dim is provided, we use functional form to target specific dimension
+            if (params['dim'] !== undefined) {
+                return `nn.functional.dropout(input, p=${params['p'] ?? 0.5}, training=self.training, inplace=${params['inplace'] ?? false}, dim=${params['dim']})`;
+            }
+            return `nn.Dropout(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
     "Dropout2D": {
         required_params: [],
-        optional_params: ["p", "inplace"],
-        code_generator: (params) => `nn.Dropout2d(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`,
+        optional_params: ["p", "inplace", "dim"],
+        code_generator: (params) => {
+            // Dropout2d normally zeros entire channels (dim=1 for NCHW)
+            // But we can allow user to specify which dimension to drop 
+            if (params['dim'] !== undefined) {
+                return `nn.functional.dropout2d(input, p=${params['p'] ?? 0.5}, training=self.training, inplace=${params['inplace'] ?? false}, dim=${params['dim']})`;
+            }
+            return `nn.Dropout2d(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
     "Dropout3D": {
         required_params: [],
-        optional_params: ["p", "inplace"],
-        code_generator: (params) => `nn.Dropout3d(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`,
+        optional_params: ["p", "inplace", "dim"],
+        code_generator: (params) => {
+            // Dropout3d normally zeros entire volumetric features (dim=1 for NCDHW)
+            // But we can allow user to specify which dimension to drop
+            if (params['dim'] !== undefined) {
+                return `nn.functional.dropout3d(input, p=${params['p'] ?? 0.5}, training=self.training, inplace=${params['inplace'] ?? false}, dim=${params['dim']})`;
+            }
+            return `nn.Dropout3d(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
     "AlphaDropout": {
         required_params: [],
-        optional_params: ["p", "inplace"],
-        code_generator: (params) => `nn.AlphaDropout(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`,
+        optional_params: ["p", "inplace", "dim"],
+        code_generator: (params) => {
+            // AlphaDropout for SELU activations
+            if (params['dim'] !== undefined) {
+                // Note: AlphaDropout doesn't have a direct dimension-targeted version in PyTorch
+                // This is a custom implementation suggestion
+                return `nn.functional.alpha_dropout(input, p=${params['p'] ?? 0.5}, training=self.training, inplace=${params['inplace'] ?? false}, dim=${params['dim']})`;
+            }
+            return `nn.AlphaDropout(p=${params['p'] ?? 0.5}, inplace=${params['inplace'] ?? false})`;
+        },
         forward_shape_inference: (inShape) => inShape,
     },
 
